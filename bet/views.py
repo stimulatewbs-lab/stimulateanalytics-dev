@@ -1,4 +1,4 @@
-
+from django.contrib.auth.decorators import login_required
 import json
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -234,4 +234,33 @@ def place_bet(request):
             "status": bet.status,
         },
         status=201,
+    )
+
+
+@login_required
+def my_bets(request):
+    bets = (
+        Bet.objects
+        .filter(user=request.user)
+        .prefetch_related("selections__match")
+        .order_by("-created_at")
+    )
+
+    # Calculate betting statistics
+    total_bets = bets.count()
+    pending_bets = bets.filter(status="pending").count()
+    won_bets = bets.filter(status="won").count()
+    lost_bets = bets.filter(status="lost").count()
+
+    # Display betting history and statistics
+    return render(
+        request,
+        "bet/my_bets.html",
+        {
+            "bets": bets,
+            "total_bets": total_bets,
+            "pending_bets": pending_bets,
+            "won_bets": won_bets,
+            "lost_bets": lost_bets,
+        },
     )
