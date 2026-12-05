@@ -424,42 +424,33 @@
                         $
                     </span>
 
-                    <input
-                        type="number"
-                        id="globalStake"
-                        placeholder="Total Stake"
-                        oninput="calculateReturn()"
-                        class="w-full bg-betblack-900 border border-betblack-600 rounded-md py-2.5 pl-8 pr-16 focus:outline-none focus:border-betorange-500 text-white font-bold text-lg"
-                    >
+<input
+    type="number"
+    id="globalStake"
+    placeholder="Total Stake"
+    oninput="calculateReturn()"
+    class="w-full bg-betblack-900 border border-betblack-600 rounded-md py-2.5 pl-8 pr-16 focus:outline-none focus:border-betorange-500 text-white font-bold text-lg"
+>
 
-                    <button
-                        type="button"
-                        onclick="setMaximumStake()"
-                        class="absolute right-2 top-2 text-[10px] font-bold bg-betblack-700 hover:bg-betblack-600 px-2 py-1 rounded text-gray-300"
-                    >
-                        MAX
-                    </button>
-                </div>
+<button
+    type="button"
+    onclick="setMaximumStake()"
+    class="absolute right-2 top-2 text-[10px] font-bold bg-betblack-700 hover:bg-betblack-600 px-2 py-1 rounded text-gray-300"
+>
+    MAX
+</button>
+</div>
 
-                <div class="flex justify-between items-center text-sm mb-4">
-                    <span class="text-gray-400 font-medium">
-                        Est. Payout
-                    </span>
+<div class="flex justify-between items-center text-sm mb-4">
+    <span class="text-gray-400 font-medium">
+        Est. Payout
+    </span>
 
-                    <span id="potentialReturn" class="font-black text-betorange-500 text-xl">
-                        $ 0.00
-                    </span>
-                </div>
+    <span id="potentialReturn" class="font-black text-betorange-500 text-xl">
+        $ 0.00
+    </span>
+</div>
 
-                <button
-                    type="button"
-                    onclick="placeBet()"
-                    class="w-full bg-betorange-500 hover:bg-betorange-600 text-betblack-900 font-black py-3.5 rounded-md uppercase tracking-widest transition"
-                >
-                    Place Bet
-                    <form id="csrf-form" class="hidden">
-    {% csrf_token %}
-</form>
 
 <p
     id="betMessage"
@@ -467,7 +458,20 @@
     role="status"
     aria-live="polite"
 ></p>
-                </button>
+
+<button
+    type="button"
+    onclick="placeBet()"
+    class="w-full bg-betorange-500 hover:bg-betorange-600 text-betblack-900 font-black py-3.5 rounded-md uppercase tracking-widest transition"
+>
+    Place Bet
+</button>
+
+<form id="csrf-form" class="hidden">
+    {% csrf_token %}
+</form>
+
+
 
                 <div class="text-center mt-4 text-[9px] text-gray-500 uppercase tracking-widest flex justify-center gap-2 items-center">
                     <i class="fa-solid fa-shield-halved"></i>
@@ -733,19 +737,25 @@ async function placeBet() {
     const stakeInput = document.getElementById("globalStake");
 
     function showMessage(text, success = false) {
-        message.textContent = text;
-
-        message.classList.remove(
-            "hidden",
-            "text-green-400",
-            "text-red-400"
-        );
-
-        message.classList.add(
-            success ? "text-green-400" : "text-red-400"
-        );
+    if (!message) {
+        console.error("betMessage element not found.");
+        return;
     }
 
+    message.textContent = text;
+
+    message.classList.remove(
+        "hidden",
+        "text-green-400",
+        "text-red-400"
+    );
+
+    message.classList.add(
+        success ? "text-green-400" : "text-red-400"
+    );
+
+    message.style.display = "block";
+}
     // Check selected bets
     if (betSlip.length === 0) {
         showMessage("Please select at least one betting option.");
