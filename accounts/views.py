@@ -47,7 +47,7 @@ def register(request):
             user=user,
             channel=OTPVerification.CHANNEL_EMAIL,
             purpose=OTPVerification.PURPOSE_REGISTRATION,
-            expires_at=timezone.now() + timedelta(minutes=10),
+            expires_at=timezone.now() + timedelta(minutes=5),
         )
 
         otp.set_code(code)
@@ -58,7 +58,7 @@ def register(request):
             message=(
                 f"Hello {user.first_name},\n\n"
                 f"Your BETFELLS verification code is: {code}\n\n"
-                "This code expires in 10 minutes.\n"
+                "This code expires in 5 minutes.\n"
                 "If you did not create this account, ignore this email."
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,

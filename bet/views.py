@@ -1,13 +1,10 @@
 
-from django.shortcuts import render
-from .models import Match
-
-from django.contrib.auth.decorators import login_required
 import json
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.db import transaction
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -30,6 +27,7 @@ def dashboard(request):
         "bet/dashboard.html",
         {"matches": matches},
     )
+@require_POST
 def place_bet(request):
     # Only authenticated users can place bets.
     if not request.user.is_authenticated:
