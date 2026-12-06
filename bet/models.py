@@ -1,7 +1,4 @@
-from django.db import models
-
-# Create your models here.
-
+from django.conf import settings
 from django.db import models
 
 
@@ -191,3 +188,79 @@ class BetSelection(models.Model):
 
     def __str__(self):
         return f"{self.match} - {self.selection}"
+
+class Wallet(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="wallet",
+    )
+
+    balance = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=0,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} - Wallet"
+
+
+class WalletTransaction(models.Model):
+
+    class TransactionType(models.TextChoices):
+        DEPOSIT = "deposit", "Deposit"
+        WITHDRAWAL = "withdrawal", "Withdrawal"
+        BET_STAKE = "bet_stake", "Bet Stake"
+        BET_WINNING = "bet_winning", "Bet Winnings"
+        REFUND = "refund", "Refund"
+
+    wallet = models.ForeignKey(
+        Wallet,
+        on_delete=models.PROTECT,
+        related_name="transactions",
+    )
+
+    transaction_type = models.CharField(
+        max_length=20,
+        choices=TransactionType.choices,
+    )
+
+    amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+
+    balance_after = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+    )
+
+    reference = models.CharField(
+        max_length=100,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+
+    description = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name="wallet_transaction_amount_positive",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.transaction_type} - {self.amount}"

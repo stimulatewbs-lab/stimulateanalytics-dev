@@ -8,6 +8,8 @@ from .models import (
     MatchOdds,
     Bet,
     BetSelection,
+    Wallet,
+    WalletTransaction,
 )
 def settle_selected_matches(modeladmin, request, queryset):
 
@@ -178,4 +180,57 @@ class BetSelectionAdmin(admin.ModelAdmin):
         "match__home_team",
         "match__away_team",
         "selection",
+    )
+
+@admin.register(Wallet)
+class WalletAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "user",
+        "balance",
+        "created_at",
+        "updated_at",
+    )
+
+    search_fields = (
+        "user__username",
+        "user__email",
+    )
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
+
+
+@admin.register(WalletTransaction)
+class WalletTransactionAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "wallet",
+        "transaction_type",
+        "amount",
+        "balance_after",
+        "reference",
+        "created_at",
+    )
+
+    list_filter = (
+        "transaction_type",
+        "created_at",
+    )
+
+    search_fields = (
+        "wallet__user__username",
+        "reference",
+    )
+
+    readonly_fields = (
+        "wallet",
+        "transaction_type",
+        "amount",
+        "balance_after",
+        "reference",
+        "description",
+        "created_at",
     )

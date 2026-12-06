@@ -1,3 +1,4 @@
+
 from django.contrib.auth.decorators import login_required
 import json
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -8,7 +9,16 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Bet, BetSelection, Match, MatchOdds
+from .models import (
+    Bet,
+    BetSelection,
+    Match,
+    MatchOdds,
+    Wallet,
+    WalletTransaction,
+)
+
+
 def dashboard(request):
     matches = (
         Match.objects
@@ -27,6 +37,8 @@ def dashboard(request):
         "bet/dashboard.html",
         {"matches": matches},
     )
+
+
 @require_POST
 def place_bet(request):
     # Only authenticated users can place bets.
@@ -200,8 +212,33 @@ def place_bet(request):
             status=400,
         )
 
-    # Save the bet and all its selections as one transaction.
+    # Save the bet, deduct the stake and record the transaction.
     with transaction.atomic():
+
+        # 1. Get the user's wallet.
+        wallet, created = Wallet.objects.get_or_create(
+            user=request.user
+        )
+
+        # 2. Lock the wallet while processing this bet.
+        wallet = Wallet.objects.select_for_update().get(
+            pk=wallet.pk
+        )
+
+        # 3. Check whether the user has enough money.
+        if wallet.balance < stake:
+            return JsonResponse(
+                {
+                    "success": False,
+                    "message": (
+                        f"Insufficient balance. "
+                        f"Your available balance is {wallet.balance}."
+                    ),
+                },
+                status=400,
+            )
+
+        # 4. Create the bet.
         bet = Bet.objects.create(
             user=request.user,
             bet_type=(
@@ -213,6 +250,7 @@ def place_bet(request):
             potential_payout=potential_payout,
         )
 
+        # 5. Save all the bet selections.
         BetSelection.objects.bulk_create([
             BetSelection(
                 bet=bet,
@@ -224,6 +262,21 @@ def place_bet(request):
             for item in validated
         ])
 
+        # 6. Deduct the stake from the wallet.
+        wallet.balance -= stake
+        wallet.save(update_fields=["balance", "updated_at"])
+
+        # 7. Record the wallet transaction.
+        WalletTransaction.objects.create(
+            wallet=wallet,
+            transaction_type=WalletTransaction.TransactionType.BET_STAKE,
+            amount=stake,
+            balance_after=wallet.balance,
+            reference=f"bet-stake-{bet.pk}",
+            description=f"Stake deducted for Bet #{bet.pk}",
+        )
+
+    # Return success after the transaction completes.
     return JsonResponse(
         {
             "success": True,
@@ -246,13 +299,13 @@ def my_bets(request):
         .order_by("-created_at")
     )
 
-    # Calculate betting statistics
+    # Calculate betting statistics.
     total_bets = bets.count()
     pending_bets = bets.filter(status="pending").count()
     won_bets = bets.filter(status="won").count()
     lost_bets = bets.filter(status="lost").count()
 
-    # Display betting history and statistics
+    # Display betting history and statistics.
     return render(
         request,
         "bet/my_bets.html",
